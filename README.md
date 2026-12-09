@@ -7,4 +7,4 @@ Parmida:
 
 Rouja:
 
-Leena:
+Leena:do you mean replacing the original ancestral sampler in the paper with DDIM? Or are you thinking of implementing both and comparing their performance?
