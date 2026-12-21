@@ -1,0 +1,13 @@
+{
+  "n_real": 10000,
+  "classifier_accuracy": 0.9921,
+  "real_full_set_IS": {
+    "mean": 9.713060059670262,
+    "std": 0.03834954724403583,
+    "full": 9.751615153549418,
+    "splits": 10,
+    "seed": 2026
+  },
+  "disjoint_real_FID": 3.359782758712754,
+  "interpretation": "Measured baselines, not exact-target tests or generated-image results."
+}

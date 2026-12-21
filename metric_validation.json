@@ -1,0 +1,117 @@
+{
+  "all_passed": true,
+  "checks": [
+    {
+      "test": "FID_identical_features",
+      "expected": 0.0,
+      "observed": 3.552713678800501e-15,
+      "absolute_error": 3.552713678800501e-15,
+      "tolerance": 1e-08,
+      "passed": true
+    },
+    {
+      "test": "FID_mean_translation",
+      "expected": 1.4,
+      "observed": 1.3999999999999986,
+      "absolute_error": 1.3322676295501878e-15,
+      "tolerance": 1e-08,
+      "passed": true
+    },
+    {
+      "test": "FID_diagonal_covariance",
+      "expected": 8.0,
+      "observed": 8.0,
+      "absolute_error": 0.0,
+      "tolerance": 1e-08,
+      "passed": true
+    },
+    {
+      "test": "FID_symmetry",
+      "expected": 0.0,
+      "observed": 7.105427357601002e-15,
+      "absolute_error": 7.105427357601002e-15,
+      "tolerance": 1e-08,
+      "passed": true
+    },
+    {
+      "test": "FID_independent_scipy_sqrtm",
+      "expected": 1.8290253007609096,
+      "observed": 1.829025300760886,
+      "absolute_error": 2.353672812205332e-14,
+      "tolerance": 1e-08,
+      "passed": true
+    },
+    {
+      "test": "FID_singular_covariance",
+      "expected": 0.0,
+      "observed": 0.0,
+      "absolute_error": 0.0,
+      "tolerance": 1e-05,
+      "passed": true
+    },
+    {
+      "test": "IS_uniform_uncertain",
+      "expected": 1.0,
+      "observed": 1.0000000000000142,
+      "absolute_error": 1.4210854715202004e-14,
+      "tolerance": 1e-08,
+      "passed": true
+    },
+    {
+      "test": "IS_single_class_confident",
+      "expected": 1.0,
+      "observed": 1.0,
+      "absolute_error": 0.0,
+      "tolerance": 1e-08,
+      "passed": true
+    },
+    {
+      "test": "IS_balanced_confident",
+      "expected": 10.0,
+      "observed": 9.999999999999993,
+      "absolute_error": 7.105427357601002e-15,
+      "tolerance": 1e-08,
+      "passed": true
+    },
+    {
+      "test": "preprocessing_value_range",
+      "expected": 0.0,
+      "observed": 2.9802322387695312e-08,
+      "absolute_error": 2.9802322387695312e-08,
+      "tolerance": 1e-06,
+      "passed": true
+    },
+    {
+      "test": "preprocessing_padding_equivalence",
+      "expected": 0.0,
+      "observed": 0.0,
+      "absolute_error": 0.0,
+      "tolerance": 1e-06,
+      "passed": true
+    },
+    {
+      "test": "real_MNIST_self_FID",
+      "expected": 0.0,
+      "observed": 0.0,
+      "absolute_error": 0.0,
+      "tolerance": 1e-05,
+      "passed": true
+    },
+    {
+      "test": "saved_classifier_accuracy_reproduction",
+      "expected": 0.9921,
+      "observed": 0.9921,
+      "absolute_error": 0.0,
+      "tolerance": 1e-12,
+      "passed": true
+    }
+  ],
+  "seed": 2026,
+  "classifier_checkpoint_sha256": "8557d02e6cdfb2e88fa620749eaff8537addf8b9c0343c5f0fc36e2dfb27f9c6",
+  "versions": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "torch": "2.16.0+cpu"
+  }
+}

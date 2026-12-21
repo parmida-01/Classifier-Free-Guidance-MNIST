@@ -1,0 +1,14 @@
+test,expected,observed,absolute_error,tolerance,passed
+FID_identical_features,0.0,3.552713678800501e-15,3.552713678800501e-15,1e-08,True
+FID_mean_translation,1.4,1.3999999999999986,1.3322676295501878e-15,1e-08,True
+FID_diagonal_covariance,8.0,8.0,0.0,1e-08,True
+FID_symmetry,0.0,7.105427357601002e-15,7.105427357601002e-15,1e-08,True
+FID_independent_scipy_sqrtm,1.8290253007609096,1.829025300760886,2.353672812205332e-14,1e-08,True
+FID_singular_covariance,0.0,0.0,0.0,1e-05,True
+IS_uniform_uncertain,1.0,1.0000000000000142,1.4210854715202004e-14,1e-08,True
+IS_single_class_confident,1.0,1.0,0.0,1e-08,True
+IS_balanced_confident,10.0,9.999999999999993,7.105427357601002e-15,1e-08,True
+preprocessing_value_range,0.0,2.9802322387695312e-08,2.9802322387695312e-08,1e-06,True
+preprocessing_padding_equivalence,0.0,0.0,0.0,1e-06,True
+real_MNIST_self_FID,0.0,0.0,0.0,1e-05,True
+saved_classifier_accuracy_reproduction,0.9921,0.9921,0.0,1e-12,True
