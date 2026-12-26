@@ -1,0 +1,28 @@
+Time.xlsx
+sweeps/
+
+# System and editor files
+.DS_Store
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+
+# Secrets and local environments
+.env
+.venv/
+
+# Large or temporary files written by CFG_MNIST_Complete_Pipeline.ipynb
+# (the result tables and figures in final_outputs/ stay publishable)
+final_outputs/weights/
+final_outputs/cache/
+final_outputs/retrained/
+
+# Unpacked diffusion checkpoints (the .rar parts are already in the repository)
+cfg_mnist_p*.pt
+
+# Local outputs of the older notebooks
+data/
+outputs/
+merged_outputs/
+clf_mnist.pt
+colab_files*.zip
