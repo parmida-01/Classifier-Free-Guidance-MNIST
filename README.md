@@ -12,7 +12,7 @@ A small-scale replication of **Classifier-Free Diffusion Guidance** (Jonathan Ho
 | Number of sampling steps `T` | More than 128 steps bring almost nothing. | [Section 2](#2-number-of-sampling-steps-paper-table-2-and-figure-5) |
 | Separate instead of joint networks | Better trade-off, but only with twice the training. A very small unconditional network is enough to match the joint model. | [Section 3](#3-separate-conditional-and-unconditional-networks) |
 | Learned instead of constant `v` | Practically no difference at T = 256. | [Section 4](#4-learned-instead-of-constant-sampling-variance) |
-| Other samplers (DDIM and two more) | *Running, results follow* | [Section 5](#5-other-samplers-in-progress) |
+| Other samplers (DDIM and two more) | Guidance also works with DDIM. Without guidance, samplers that add noise are clearly better. At equal IS from 9.80 to 9.90 all samplers are about equal. | [Section 5](#5-other-samplers) |
 
 ## Method
 
@@ -156,11 +156,41 @@ Notebook: [`CFG_MNIST_Learned_V.ipynb`](CFG_MNIST_Learned_V.ipynb)
 - **The network does learn a sensible pattern:** `v` is near 0 in the background and high at the edges of the digit.
 - **Reason:** with 256 small steps, going from `v = 0` to `v = 1` changes the added noise by less than 5 % in 92 % of the steps. With fewer steps `v` could matter more. We did not test this.
 
-### 5. Other samplers (in progress)
+### 5. Other samplers
 
 Notebook: [`CFG_MNIST_Samplers.ipynb`](CFG_MNIST_Samplers.ipynb)
 
-The paper notes in Algorithm 2 that the sampling step "could be replaced by another sampler, e.g. DDIM". This experiment replaces only that step and compares the ancestral sampler with **DDIM**, **DPM-Solver++(2M)** and **SDE-DPM-Solver++(2M)**. Model, number of steps (T = 256) and starting noise stay the same. **Results will be added when the run has finished.**
+**Question:** the paper notes in Algorithm 2 that the sampling step "could be replaced by another sampler, e.g. DDIM". What changes if we do that? Model (`p_uncond` = 0.2), number of steps (T = 256) and starting noise stay the same.
+
+| Sampler | Adds noise in each step? | Order |
+|---|---|---|
+| Ancestral (the paper's sampler) | yes | 1 |
+| DDIM ([Song et al., 2021](https://arxiv.org/abs/2010.02502)) | no | 1 |
+| DPM-Solver++(2M) ([Lu et al., 2022](https://arxiv.org/abs/2211.01095)) | no | 2 |
+| SDE-DPM-Solver++(2M) (same paper) | yes | 2 |
+
+| w | FID, ancestral | FID, DDIM | FID, DPM-Solver++(2M) | FID, SDE-DPM-Solver++(2M) | IS, ancestral | IS, DDIM |
+|---|---|---|---|---|---|---|
+| 0 | **4.54** | 8.91 | 8.83 | **4.51** | 9.611 | 9.392 |
+| 0.1 | 4.86 | 6.26 | 6.22 | 4.76 | 9.730 | 9.564 |
+| 0.2 | 6.42 | **5.57** | **5.55** | 6.22 | 9.816 | 9.701 |
+| 0.3 | 8.51 | 6.17 | 6.15 | 8.25 | 9.867 | 9.793 |
+| 0.5 | 13.57 | 9.43 | 9.42 | 13.15 | 9.940 | 9.895 |
+| 1 | 25.99 | 22.09 | 22.07 | 25.27 | 9.986 | 9.968 |
+| 2 | 45.41 | 45.89 | 45.81 | 44.42 | 9.996 | 9.992 |
+| 4 | 68.18 | 75.82 | 75.78 | 67.04 | 9.998 | 9.998 |
+
+*Best FID of each sampler in bold.*
+
+![Comparison of the samplers](final_outputs/samplers/figures/samplers.png)
+
+*DDIM is hidden behind DPM-Solver++(2M), because their results are almost identical.*
+
+- **Guidance works with all four samplers** and has the same effect: higher IS, less diversity.
+- **Without guidance, added noise helps:** FID is 4.5 with noise and 8.8 to 8.9 without.
+- **DDIM and DPM-Solver++ need a little guidance:** their best FID is at `w = 0.2`. The paper also finds its best FID at a small `w`.
+- **The lower FID of DDIM for `w` from 0.2 to 1 is not a real advantage.** Guidance acts more weakly there, so IS is lower too. At equal IS from 9.80 to 9.90 all samplers are about equally good.
+- **First and second order give almost the same results,** because 256 steps are already accurate enough. DDIM and DPM-Solver++ were designed for fewer steps, which we did not test.
 
 ## Limitations
 
