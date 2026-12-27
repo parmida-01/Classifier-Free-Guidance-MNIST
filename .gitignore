@@ -16,6 +16,8 @@ __pycache__/
 final_outputs/weights/
 final_outputs/cache/
 final_outputs/retrained/
+final_outputs/*/weights/
+final_outputs/*/cache/
 
 # Unpacked diffusion checkpoints (the .rar parts are already in the repository)
 cfg_mnist_p*.pt
