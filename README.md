@@ -208,7 +208,7 @@ pip install torch torchvision numpy scipy pandas matplotlib jinja2 jupyter
 1. **Replication:** run `CFG_MNIST_Complete_Pipeline.ipynb` from the main folder. It trains nothing. It unpacks the three trained models from `Checkpoints/` into `final_outputs/weights/`, which needs `unrar` (Linux, Colab) or `bsdtar` (included in macOS).
 2. **Additional experiments:** run the other notebooks afterwards. They use the unpacked models and `final_outputs/main_sweep.csv`. The networks of Sections 3 and 4 are **not in the repository**, so `CFG_MNIST_Separate_Networks.ipynb` and `CFG_MNIST_Learned_V.ipynb` train them again on the first run.
 
-Sampling all settings takes hours, so use a GPU. We used an RTX 2080 Ti. Finished settings are cached, and an interrupted run continues where it stopped. The `run_*.sh` files are the Slurm scripts for our cluster and contain paths that must be adapted.
+Sampling all settings takes hours, so use a GPU. We used an RTX 2080 Ti. Finished settings are cached, and an interrupted run continues where it stopped.
 
 ## Repository layout
 
@@ -221,7 +221,6 @@ Sampling all settings takes hours, so use a GPU. We used an RTX 2080 Ti. Finishe
 | `final_outputs/` | All result tables (`.csv`) and figures |
 | `Checkpoints/` | The three trained joint models (multi-part RAR) |
 | `mnist.npz`, `mnist_classifier.pt` | MNIST data and weights of the evaluation classifier |
-| `run_*.sh` | Slurm scripts of the additional experiments |
 
 <details>
 <summary>Earlier notebooks and files</summary>
