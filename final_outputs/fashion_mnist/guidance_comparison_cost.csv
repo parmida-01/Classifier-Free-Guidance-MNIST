@@ -1,0 +1,6 @@
+,classifier-free guidance,classifier guidance
+networks to train,1,2
+parameters,"1,642,497","2,310,731"
+extra training steps,0,"20,000"
+per sampling step,2 passes of the diffusion model,"1 pass of the diffusion model, 1 pass and 1 gradient of the classifier"
+seconds per 1000 images,78,67
