@@ -336,18 +336,19 @@ Sampling all settings takes hours, so use a GPU. We used an RTX 2080 Ti. Finishe
 | `mnist.npz`, `mnist_classifier.pt` | MNIST data and weights of the evaluation classifier |
 | `fashion_mnist_classifier.pt` | Weights of the evaluation classifier for Fashion-MNIST |
 | `mnist_noisy_classifier.pt`, `fashion_mnist_noisy_classifier.pt` | Classifiers trained on noisy images, used for classifier guidance |
+| `mnist_tv_results.zip` | Results of the pilot for `T` and `v`, read by `CFG_MNIST_Complete_Pipeline.ipynb` |
 
 <details>
 <summary>Earlier notebooks and files</summary>
 
 | File | Contents |
 |---|---|
-| `cfg_mnist_20000.ipynb` | Training of the three joint models (20,000 steps each) |
-| `cfg_mnist.ipynb` | Earlier run with 15,000 steps |
-| `sampling.ipynb`, `cfg_sampler.py`, `figure2.png` | First version of the toy problem and the sampler |
-| `Leena_MNIST_Train_FID_IS.ipynb`, `mnist_classifier.py`, `training_results.json` | Training of the evaluation classifier, FID and IS |
-| `CFG_MNIST_Leena_Training_DryRun_TV.ipynb`, `sweeps.zip` | First combined pipeline and dry run |
-| `Colab_MNIST_TV_Only.ipynb`, `mnist_tv_results.zip` | Choice of `T` and the constant `v` |
+| `old/cfg_mnist_20000.ipynb` | Training of the three joint models (20,000 steps each) |
+| `old/cfg_mnist.ipynb` | Earlier run with 15,000 steps |
+| `old/sampling.ipynb`, `old/cfg_sampler.py`, `old/figure2.png` | First version of the toy problem and the sampler |
+| `old/Leena_MNIST_Train_FID_IS.ipynb`, `old/mnist_classifier.py`, `old/training_results.json` | Training of the evaluation classifier, FID and IS |
+| `old/CFG_MNIST_Leena_Training_DryRun_TV.ipynb`, `old/sweeps.zip` | First combined pipeline and dry run |
+| `old/Colab_MNIST_TV_Only.ipynb` | Choice of `T` and the constant `v` |
 
 </details>
 
