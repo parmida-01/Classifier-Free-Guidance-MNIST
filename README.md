@@ -208,6 +208,7 @@ MNIST is very easy: IS is already 9.6 of 10 without guidance. We therefore repea
 - **`p_uncond` = 0.5 is the worst for weak and medium guidance,** as in the paper. For strong guidance the models are about equal.
 - **T = 256 is slightly better than 64 and 128 for weak guidance.** From `w = 1` on there is almost no difference.
 - **T = 1024 is left out because it is too expensive** (about 3 more GPU hours). On MNIST it gave no clear gain over T = 256 up to `w = 1`. We did not test it on Fashion-MNIST.
+- **We keep `v = 0.3`, although `v = 1` is sometimes better.** At T = 256, `v = 1` gives an equal or lower FID (2.96 for both at `w = 0`, 2.69 instead of 2.98 at `w = 0.1`, 15.30 instead of 16.96 at `w = 1`). At T = 64 without guidance it is much worse (7.23 instead of 3.72). `v = 0.3` is the safer choice for all T and keeps the setup the same as on MNIST. Tested with one model (`p_uncond` = 0.1) and one seed.
 
 ## Additional experiments
 
@@ -307,7 +308,7 @@ Notebook: [`CFG_MNIST_Samplers.ipynb`](CFG_MNIST_Samplers.ipynb)
 - Most models were trained only once. Only the joint model with `p_uncond` = 0.2 has a second seed.
 - We use 5,000 images per setting, the paper uses 50,000.
 - Classifier guidance was tested with one classifier of one size. A better classifier could give a better result.
-- `T` and `v` were chosen on MNIST and only `T` was tested again on Fashion-MNIST.
+- `T` and `v` were chosen on MNIST. On Fashion-MNIST, `v = 1` gives a lower FID in some settings, so our FID values there are not the lowest possible ones.
 - On MNIST, IS is close to its maximum of 10 even without guidance, so differences in IS are small.
 
 ## How to run
