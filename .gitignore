@@ -28,3 +28,6 @@ outputs/
 merged_outputs/
 clf_mnist.pt
 colab_files*.zip
+
+# Course material (project description, paper, slide template)
+context/
