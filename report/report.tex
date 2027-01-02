@@ -1,0 +1,157 @@
+\documentclass[10pt,conference,compsocconf]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\urlstyle{same}
+\renewcommand{\texttt}[1]{{\fontencoding{OT1}\fontfamily{cmtt}\selectfont #1}}
+\graphicspath{{figures/}}
+
+\newcommand{\eps}{\epsilon}
+\newcommand{\pu}{p_\mathrm{uncond}}
+\newcommand{\nul}{\varnothing}
+
+\begin{document}
+\title{Classifier-Free Diffusion Guidance on MNIST and Fashion-MNIST:\\A Reproducibility Study}
+\author{Rouja, Parmida, Leena\\\textit{EE-411 Fundamentals of Inference and Learning, EPFL}}
+\maketitle
+
+\begin{abstract}
+Guidance lets a conditional diffusion model trade variety for image quality. Classifier-free guidance~\cite{ho2022cfg} does this without the extra classifier that earlier work needed. We reproduce its main experiments on MNIST and Fashion-MNIST instead of ImageNet. The central claim holds: stronger guidance gives more recognisable but less varied images. The finding that a little guidance also improves FID holds only on Fashion-MNIST, where the gain is small and depends on the network that computes the metric. We then test three points that the paper leaves without a direct experiment. On our data, a tiny unconditional network is enough, the method does not depend on the sampler, and classifier guidance is at most weakly adversarial.
+\end{abstract}
+
+\section{Introduction}
+Diffusion models generate images by removing noise step by step~\cite{ho2020ddpm}. Generative adversarial networks have a simple dial between quality and variety: truncating their input noise gives better but more similar images~\cite{brock2019}. Comparable tricks, such as adding less noise while sampling, fail for diffusion models~\cite{dhariwal2021}.
+
+\emph{Classifier guidance}~\cite{dhariwal2021} supplied the missing dial. At every sampling step, the gradient of an image classifier pushes the image towards the requested class. Ho and Salimans~\cite{ho2022cfg} see two problems. First, it needs a second network, trained on noisy images. Second, following a classifier gradient resembles an adversarial attack, and the usual quality metrics are themselves computed with a classifier. The images might thus please classifiers without being better. Their answer, \emph{classifier-free guidance} (CFG), replaces the classifier by a second prediction of the same diffusion model. It changes training by one line of code and is now a standard part of text-to-image models, so it matters which of its claims are robust.
+
+We ask (i)~whether the trade-off and the effects of the training and sampling settings appear on small datasets, (ii)~how CFG compares with classifier guidance under equal conditions, and (iii)~whether the paper's explanations hold when tested directly.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{samples}
+\vspace{-6mm}
+\caption{Samples for ten classes (columns) from the same starting noise. MNIST: $\pu=0.2$, Fashion-MNIST: $\pu=0.1$. Without guidance some digits miss their class (the 9 in row 2, the 3 in row 3). Guidance corrects them, and the samples of a class become more alike.}
+\label{fig:samples}
+\end{figure*}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{results}
+\vspace{-6mm}
+\caption{(a,\,b) Trade-off for $w=0$ (left end of each curve) to $w=1$. Dotted: IS of real images. (c) Both guidance methods on Fashion-MNIST with the same diffusion model ($\pu=0.2$), classifier-free up to $w=2$, classifier up to $w=10$. (d) Accuracy of the guiding classifier and of an independent random forest on the same images. Colours as in (c). Both methods stay close together, while a real attack on the guide does not convince the forest.}
+\label{fig:results}
+\end{figure*}
+
+\section{Method}
+\textbf{Diffusion model.} An image $x$ is mixed with noise $\eps\sim\mathcal N(0,I)$ to $z_\lambda=\alpha_\lambda x+\sigma_\lambda\eps$, where $\lambda=\log(\alpha_\lambda^2/\sigma_\lambda^2)$ is the log signal-to-noise ratio and $\alpha_\lambda^2+\sigma_\lambda^2=1$. A network $\eps_\theta(z_\lambda,\lambda,c)$ learns to predict $\eps$ from the noisy image and the class $c$ with the loss $\|\eps_\theta-\eps\|^2$. For $u$ uniform on $[0,1]$, $\lambda=-2\log\tan(au+b)$, with $a,b$ set such that $\lambda$ covers $[-20,20]$.
+
+\textbf{Guidance.} In training, $c$ is replaced by an empty label $\nul$ with probability $\pu$, so one network learns the conditional and the unconditional prediction. Sampling uses
+\begin{equation}
+\tilde\eps=(1+w)\,\eps_\theta(z_\lambda,c)-w\,\eps_\theta(z_\lambda,\nul).\label{eq:cfg}
+\end{equation}
+The strength $w$ is the dial, and $w=0$ means no guidance. Classifier guidance uses $\tilde\eps=\eps_\theta(z_\lambda,c)-w\,\sigma_\lambda\nabla_{\!z}\log p_\phi(c|z_\lambda)$ instead. For perfect networks both are identical.
+
+\textbf{Sampler.} We follow the paper's ancestral sampler. It visits $T$ noise levels, with $u$ evenly spaced from 1 to 0. At each level it computes $\tilde x=(z_\lambda-\sigma_\lambda\tilde\eps)/\alpha_\lambda$, clips it to $[-1,1]$, and draws the next $z_{\lambda'}$ from a Gaussian with mean $r\frac{\alpha_{\lambda'}}{\alpha_\lambda}z_\lambda+(1-r)\alpha_{\lambda'}\tilde x$ and variance $(1-r)\,\sigma_{\lambda'}^{2(1-v)}\sigma_\lambda^{2v}$, where $r=e^{\lambda-\lambda'}$. The constant $v\in[0,1]$ sets how much noise is added. With the exact $\eps$ of three 2D Gaussians, this sampler shows the behaviour of the paper's Fig.~2: guidance separates and narrows the classes.
+
+\section{Experimental Setup}
+\textbf{Data and models.} Both datasets have 60,000 training and 10,000 test images of $28\times28$ pixels in ten classes. The only pre-processing is scaling pixels to $[-1,1]$. The network is a U-Net with 1.64\,M parameters: resolutions 28, 14 and 7 with 64, 128 and 128 channels, residual blocks with group normalisation and SiLU, and no attention. Embeddings of $\lambda$ and $c$ (dimension 128) are added and fed to every block. For each dataset we train three models, $\pu\in\{0.1,0.2,0.5\}$ as in the paper, with Adam (learning rate $2\cdot10^{-4}$, batch 128, 20,000 steps, seed~0). We sample with an exponential moving average of the weights (decay 0.999). Training took about 33 minutes per MNIST model on a T4 GPU.
+
+\textbf{Metrics.} Fr\'echet inception distance (FID)~\cite{heusel2017} compares feature statistics of generated and real images (lower is better). Inception score (IS)~\cite{salimans2016} is high if each image clearly shows one class and all classes occur (at most 10). The usual Inception network was trained on photographs, so we use a small CNN per dataset, the \emph{judge}: two convolutions (32 and 64 channels) with max-pooling, a 128-unit layer for the FID features, and an output layer. It was trained for 10 epochs with Adam (learning rate $10^{-3}$ with cosine decay) and reaches 99.2\,\% test accuracy on MNIST and 91.8\,\% on Fashion-MNIST. \textbf{Our values can therefore not be compared with the paper or between datasets, only trends can.} We also report how often the judge sees the requested class (accuracy) and the feature spread within a class relative to real images (diversity, 1 means as varied as real images).
+
+\textbf{Protocol.} Each setting uses 5,000 class-balanced images and the same noise seeds. The FID reference is the test set. Training images at this sample size score FID $3.92\pm0.23$ and IS 9.79 on MNIST, and $0.63\pm0.07$ and 8.28 on Fashion-MNIST (20 draws). No model can be expected to reach a clearly lower FID, and the spread shows which differences are noise.
+
+\textbf{Choice of $T$ and $v$.} We use $T=256$, the paper's compromise between quality and speed. In a pilot with 1,000 MNIST images ($w=1$), it was also slightly better than $T=128$ (FID 37.3 and 38.8). We keep the paper's $v=0.3$ unless another value lowers FID by over 5\,\% on average on separate samples. This gives $v=0.3$ on MNIST and $v=1$ on Fashion-MNIST ($-6.7\,\%$). We added the 5\,\% margin after seeing the MNIST values. Two other judges see no clear difference between these values on Fashion-MNIST.
+
+\section{Reproduction Results}
+
+\textbf{Guidance strength.} The main effect is reproduced (Fig.~\ref{fig:samples}, Fig.~\ref{fig:results}a,\,b). On MNIST with $\pu=0.2$, going from $w=0$ to $w=1$ raises accuracy from 96.1\,\% to 100.0\,\% and IS from 9.61 to 9.99, while diversity falls from 1.06 to 0.85. On Fashion-MNIST there is more room: IS rises from 7.98 to 9.23 and accuracy from 88.1\,\% to 98.4\,\%. Values of $w$ up to 10, beyond the paper's limit of 4, bring almost no further IS but a much higher FID.
+
+\begin{table}[t]
+\caption{FID for three values of $\pu$ (top) and of $T$ (bottom). Best value of each column in bold. ImageNet values are from~\cite{ho2022cfg}.}
+\label{tab:main}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & ImageNet $64^2$ (paper) & MNIST & Fashion-MNIST \\
+$w$ & \multicolumn{3}{c}{$\pu=$ 0.1 / 0.2 / 0.5} \\
+\midrule
+0   & 1.80 / 1.80 / 2.21 & \textbf{4.74} / \textbf{4.54} / \textbf{4.79} & 2.96 / 3.05 / 3.21 \\
+0.1 & \textbf{1.55} / \textbf{1.62} / \textbf{1.91} & 5.24 / 4.86 / 5.00 & \textbf{2.69} / \textbf{2.89} / \textbf{2.93} \\
+0.3 & 3.03 / 2.93 / 2.65 & 9.54 / 8.51 / 7.90 & 3.96 / 3.92 / 3.68 \\
+1   & 12.6 / 11.2 / 9.13 & 31.4 / 26.0 / 23.5 & 15.3 / 13.0 / 11.1 \\
+4   & 26.2 / 23.8 / 21.5 & 87.7 / 68.2 / 59.3 & 56.4 / 47.3 / 38.3 \\
+\midrule
+ & ImageNet $128^2$ (paper) & MNIST & Fashion-MNIST \\
+$w$ & $T=$ 128 / 256 / 1024 & \multicolumn{2}{c}{$T=$ 64 / 128 / 256} \\
+\midrule
+0   & 8.11 / 7.27 / 7.22 & \textbf{4.64} / \textbf{4.26} / \textbf{4.54} & 7.23 / 3.65 / 2.96 \\
+0.1 & 5.31 / 4.53 / 4.50 & 5.33 / 4.62 / 4.86 & 5.81 / \textbf{3.13} / \textbf{2.69} \\
+0.3 & \textbf{3.04} / \textbf{2.43} / \textbf{2.43} & 9.45 / 7.90 / 8.51 & \textbf{5.05} / 3.92 / 3.96 \\
+1   & 7.88 / 7.86 / 7.80 & 28.3 / 26.2 / 26.0 & 11.8 / 13.7 / 15.3 \\
+4   & 21.6 / 21.5 / 21.5 & 70.3 / 68.2 / 68.2 & 49.5 / 54.1 / 56.4 \\
+\bottomrule
+\end{tabular}
+\vspace{-3mm}
+\end{table}
+
+\textbf{Best FID.} The paper finds the best FID at $w=0.1$ or $0.3$. On Fashion-MNIST we also find $w=0.1$ for all three models (Table~\ref{tab:main}). On MNIST any guidance makes FID worse. A likely reason is that unguided digits are already close to real ones (FID 4.54, real images 3.92), so guidance mainly removes variety. The IS supports this reading: real MNIST images score 9.79, and guided samples exceed this from about $w=0.2$. Beyond that point a higher IS means ``more typical than real data'', not ``more realistic''.
+
+\textbf{Label dropout.} As in the paper, $\pu=0.1$ and $0.2$ are about equal and 0.5 is worse for weak and medium guidance. At IS 9.90 on MNIST the FID is 10.8, 10.7 and 13.3. A second seed for $\pu=0.2$ gives 12.2, however, so the gap is not much larger than the variation between training runs. A table at equal $w$ is misleading here: 0.5 seems best for large $w$ only because guidance acts more weakly in that model.
+
+\textbf{Sampling steps.} On MNIST, $T=128$ is as good as 256, and 64 is only slightly worse. On Fashion-MNIST, weak guidance needs $T=256$, as in the paper, whereas strong guidance seems to profit from fewer steps. We do not trust this last result: a second judge (an MLP) agrees, but a third (a ResNet) finds the opposite, and the images at $T=64$ look grainy.
+
+\section{Beyond the Paper}
+\textbf{Comparison with classifier guidance.} The paper compares with published numbers of other models. We built the competitor ourselves, with the same diffusion model ($\pu=0.2$), sampler, noise and judge. The guiding classifier is the first half of our U-Net (0.67\,M parameters), trained on noisy images for 20,000 steps (AdamW, weight decay 0.05). The judge is never used for guidance. Since $w$ acts differently in both methods, we compare FID at equal IS, interpolated between tested~$w$. On MNIST both are equal within noise for weak guidance (FID 6.1 for CFG and 5.7 at IS 9.80), and CFG is clearly better for strong guidance (21.4 and 36.9 at IS 9.98). On Fashion-MNIST, CFG is better at every IS we compared with our judge (Fig.~\ref{fig:results}c). CFG needs one network instead of two, but samples more slowly: 78\,s instead of 67\,s per 1,000 images on an RTX 2080~Ti, because each step evaluates the diffusion model twice.
+
+\textbf{Is classifier guidance adversarial?} The paper raises this concern but does not test it. If it is true, the guiding classifier should be convinced by the images while independent classifiers are not. We score the same Fashion-MNIST images with a ResNet, an MLP and a random forest, all trained only on real images (12 epochs, 20 epochs and 150 trees; test accuracy 93.0, 89.7 and 87.7\,\%). Our rule, fixed before the run: classifier guidance is adversarial if, at equal mean accuracy of these three, the guide's accuracy is over 1 percentage point higher than with CFG. We find \textbf{0.64 points} (95\,\% bootstrap interval 0.49 to 0.78), so it is not adversarial by this rule. As a control, we attack the guide directly with small pixel changes (20 gradient steps, at most 0.1 per pixel on the scale $[-1,1]$). The guide gains 10.3 points and the forest loses 12.3 (Fig.~\ref{fig:results}d). The control also exposes a weakness of our test: the attack fools the ResNet and the MLP too, so only the forest can recognise it. The forest alone gives 0.34 points, but the ResNet alone gives 1.32, above our limit. A weak effect cannot be excluded.
+
+\begin{table}[t]
+\caption{Separate networks on MNIST. FID at equal IS, interpolated between eight values of $w$. Percentages: size of the unconditional network.}
+\label{tab:separate}
+\centering\footnotesize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Model & FID, $w=0$ & FID at IS 9.90 \\
+\midrule
+Joint, $\pu=0.2$ (two seeds) & 4.54 / 4.58 & 10.8 / 12.2 \\
+Separate, both full size & 4.35 & \textbf{7.5} \\
+Separate, same total training as joint & 4.74 & 11.0 \\
+Separate, unconditional 25\,\% & 4.35 & 8.1 \\
+Separate, unconditional 6\,\% & 4.35 & 9.5 \\
+Separate, unconditional 1.6\,\% & 4.35 & 11.3 \\
+\bottomrule
+\end{tabular}
+\vspace{-3mm}
+\end{table}
+
+\textbf{Is one network a compromise?} From the small best $\pu$, the paper concludes that the unconditional task needs little network capacity. This is indirect, as $\pu$ changes the share of training examples, not the capacity. We therefore train separate conditional and unconditional networks with the settings of Section~III and shrink only the unconditional one (Table~\ref{tab:separate}). For equal total training, the pair gets 16,000 and 4,000 steps. Two full networks are better than the joint model, but only with twice the training. An unconditional network with 1.6\,\% of the parameters already matches the joint model. This directly supports the paper's conclusion.
+
+\textbf{Does the sampler matter?} We replace the ancestral sampler by DDIM~\cite{song2021ddim} and two versions of DPM-Solver++~\cite{lu2022} on MNIST ($T=256$). The trade-off appears with all four, and at equal IS (9.80 to 9.90) they are about equally good. The best $w$ does change: the two samplers without added noise start from a worse FID at $w=0$ (8.8 to 8.9 instead of 4.5) and are best at $w=0.2$ (5.5 to 5.6). This suggests that \emph{a little guidance improves FID only if the unguided samples leave room for it}, which fits our explanation for MNIST. Finally, a $v$ predicted by the network for every pixel~\cite{nichol2021} brought no gain over a well-chosen constant on either dataset.
+
+\section{Discussion}
+\textbf{What is robust.} The trade-off appeared for both datasets, all $\pu$, all $T$ and all samplers. The practical argument for CFG also holds: one network, one training run, and results at least about as good as with classifier guidance in nearly all comparisons.
+
+\textbf{What is fragile.} Statements about the \emph{best} setting are not robust. For $\pu=0.2$ on Fashion-MNIST, the best $w$ is 0.1 with our judge, 0.3 with the ResNet and 0 with the MLP. Likewise, the FID of classifier guidance at equal IS is on average 17, 12 or 8\,\% higher than that of CFG, depending on the judge, and with the ResNet classifier guidance wins for the strongest guidance. The paper relies on a single judge, the Inception network, so its small differences in FID deserve similar caution.
+
+\textbf{On the paper's argument.} The paper concludes that guidance need not be adversarial because CFG uses no classifier gradient. This shows that good scores are \emph{possible} without such gradients, not that classifier guidance gets its scores by deceiving classifiers. In our test it hardly does. The stronger reasons for CFG are therefore simplicity and quality. Also, both metrics say little about lost variety within a class, which is the real price of guidance. Our diversity measure shows it directly and would be a useful addition.
+
+\textbf{Limitations.} The datasets are simple, and all but one of the joint models were trained with a single seed. We use 5,000 images per setting (paper: 50,000). The MNIST results were not checked with other judges, and only one guiding classifier was tested. That the forest is the only reliable detector of the attack was noticed after the first run.
+
+\textbf{Future directions.} (1)~\emph{Guidance that varies with the noise level}: strong where the class is decided and weak elsewhere, to keep more variety. (2)~\emph{A tiny unconditional network} added to an existing conditional model: our 1.6\,\% result suggests cheap guidance without label dropout, and a faster second pass. (3)~\emph{Harder data} such as CIFAR-10, to test our prediction that a little guidance helps FID more when unguided samples are worse. (4)~\emph{Few steps} ($T\le50$), where the choice of sampler and $v$ should matter more.
+
+\section{Conclusion}
+Classifier-free guidance works as described, also at a very small scale: it exchanges variety for recognisable images with one network and one extra line of training code. Its effect on FID is less general. It depends on the data, the sampler and the judge.
+
+\section*{Code, Contributions and Use of AI}
+\textbf{Code.} All code, weights of the main models and result tables are in our repository.\footnote{\url{https://github.com/parmida-01/Classifier-Free-Guidance-MNIST}} The README lists the packages and the order of the notebooks. \texttt{CFG\_MNIST\_Complete\_Pipeline.ipynb} and its Fashion-MNIST version reproduce Section~IV and the comparison with classifier guidance from the stored weights, without training. One notebook per additional experiment reproduces the rest and trains the extra networks. A GPU is recommended, as sampling all settings takes hours.
+
+\textbf{Contributions.} Rouja: diffusion model, training, report setup. Parmida: toy problem, sampler, main and additional experiments. Leena: judge, FID and IS, sweep runner, sampling defaults.
+
+\textbf{Use of AI.} This report was drafted with Claude (Anthropic) from our notebooks and result tables.
+
+\bibliographystyle{IEEEtran}
+{\footnotesize\bibliography{references}}
+\end{document}
