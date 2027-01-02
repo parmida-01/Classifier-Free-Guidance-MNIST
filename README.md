@@ -86,7 +86,7 @@ For three Gaussians the perfect noise prediction is known, so the sampler can be
 ![All metrics over w](final_outputs/figures/main_metrics.png)
 
 - **Same as in the paper:** more guidance raises IS and lowers diversity (from slightly above that of real images to about 80 % of it).
-- **Same as in the paper:** `p_uncond` = 0.1 and 0.2 are about equally good, and 0.5 gives the worst trade-off. At IS = 9.90 its FID is 14.2, compared with 10.8 to 12.2 for 0.1 and 0.2 (including a second seed), so the gap is not much larger than the variation between seeds.
+- **Same as in the paper:** `p_uncond` = 0.1 and 0.2 are about equally good, and 0.5 gives the worst trade-off. At IS = 9.90 its FID is 13.3, compared with 10.8 and 10.7 for 0.1 and 0.2. A second seed of 0.2 gives 12.2 (Section 5), so the gap is not much larger than the variation between seeds.
 - **Different from the paper:** the best FID is at `w = 0`. In the paper it is at `w = 0.1` (ImageNet 64×64) or `w = 0.3` (128×128). A likely reason is that conditional MNIST samples are already close to the real images, so guidance mainly removes variety. On Fashion-MNIST the best FID is at `w = 0.1`, as in the paper ([Section 4](#4-the-same-experiments-on-fashion-mnist)).
 - **Very strong guidance brings nothing:** the paper stops at `w = 4`. From `w = 4` to `10`, FID rises further and IS no longer changes.
 
@@ -247,7 +247,7 @@ Notebook: [`CFG_MNIST_Separate_Networks.ipynb`](CFG_MNIST_Separate_Networks.ipyn
 | Separate, unconditional network with 6 % | 4.35 | 8.35 | 23.55 | 39.07 | 9.5 |
 | Separate, unconditional network with 1.6 % | 4.35 | 11.80 | 34.25 | 45.87 | 11.3 |
 
-*The last column is the fairest comparison, because the same `w` can act more strongly in one model than in another. Two joint models that differ only in the seed are up to about 4 points apart at equal IS.*
+*The last column is the fairest comparison, because the same `w` can act more strongly in one model than in another. Two joint models that differ only in the seed are up to about 4 points apart at equal IS. All values are interpolated between the eight `w` of this experiment. Section 1 uses all 16 `w`, which gives slightly lower values for the joint models (10.8, 10.7 and 13.3 instead of 11.0, 10.8 and 14.2).*
 
 ![Separate and joint networks](final_outputs/separate/figures/q1_separate_vs_joint.png)
 
@@ -362,7 +362,7 @@ Notebook: [`CFG_FashionMNIST_Second_Judge.ipynb`](CFG_FashionMNIST_Second_Judge.
 ## How to run
 
 ```bash
-pip install torch torchvision numpy scipy pandas matplotlib jinja2 jupyter
+pip install torch torchvision numpy scipy pandas matplotlib jinja2 scikit-learn jupyter
 ```
 
 1. **Replication:** run `CFG_MNIST_Complete_Pipeline.ipynb` from the main folder. It trains nothing. It unpacks the three trained models from `Checkpoints/` into `final_outputs/weights/`, which needs `unrar` (Linux, Colab) or `bsdtar` (included in macOS).
@@ -382,6 +382,7 @@ Sampling all settings takes hours, so use a GPU. We used an RTX 2080 Ti. Finishe
 | `CFG_FashionMNIST_Learned_V.ipynb` | Section 6: learned `v` on Fashion-MNIST, check of `v` and `T` with other evaluation networks |
 | `CFG_MNIST_Samplers.ipynb` | Section 7: other samplers |
 | `CFG_FashionMNIST_Second_Judge.ipynb` | Section 8: independent judges for classifier guidance |
+| `report/` | Written report (`report.pdf`), its LaTeX source and the script for its figures |
 | `final_outputs/` | All result tables (`.csv`) and figures |
 | `Checkpoints/`, `checkpoints_fashionMNIST/` | The three trained joint models for each dataset (multi-part archives) |
 | `mnist.npz`, `mnist_classifier.pt` | MNIST data and weights of the evaluation classifier |
@@ -414,9 +415,9 @@ Sampling all settings takes hours, so use a GPU. We used an RTX 2080 Ti. Finishe
 
 | Member | Area |
 |---|---|
-| Rouja | Diffusion model, training, report setup |
-| Parmida | Toy problem, sampler, main and additional experiments |
-| Leena | Evaluation classifier, FID / IS, sweep runner, sampling defaults |
+| Rouja AghajaniDelavar | Diffusion model, training, report setup |
+| Parmida Fatehidaryanlou | Toy problem, sampler, main and additional experiments |
+| Leena Park | Evaluation classifier, FID / IS, sweep runner, sampling defaults |
 
 ## References
 

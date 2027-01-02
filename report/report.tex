@@ -15,7 +15,7 @@
 
 \begin{document}
 \title{Classifier-Free Diffusion Guidance on MNIST and Fashion-MNIST:\\A Reproducibility Study}
-\author{Rouja, Parmida, Leena\\\textit{EE-411 Fundamentals of Inference and Learning, EPFL}}
+\author{Rouja AghajaniDelavar, Parmida Fatehidaryanlou, Leena Park\\\textit{EE-411 Fundamentals of Inference and Learning, EPFL}}
 \maketitle
 
 \begin{abstract}
@@ -99,7 +99,7 @@ $w$ & $T=$ 128 / 256 / 1024 & \multicolumn{2}{c}{$T=$ 64 / 128 / 256} \\
 
 \textbf{Best FID.} The paper finds the best FID at $w=0.1$ or $0.3$. On Fashion-MNIST we also find $w=0.1$ for all three models (Table~\ref{tab:main}). On MNIST any guidance makes FID worse. A likely reason is that unguided digits are already close to real ones (FID 4.54, real images 3.92), so guidance mainly removes variety. The IS supports this reading: real MNIST images score 9.79, and guided samples exceed this from about $w=0.2$. Beyond that point a higher IS means ``more typical than real data'', not ``more realistic''.
 
-\textbf{Label dropout.} As in the paper, $\pu=0.1$ and $0.2$ are about equal and 0.5 is worse for weak and medium guidance. At IS 9.90 on MNIST the FID is 10.8, 10.7 and 13.3. A second seed for $\pu=0.2$ gives 12.2, however, so the gap is not much larger than the variation between training runs. A table at equal $w$ is misleading here: 0.5 seems best for large $w$ only because guidance acts more weakly in that model.
+\textbf{Label dropout.} As in the paper, $\pu=0.1$ and $0.2$ are about equal and 0.5 is worse for weak and medium guidance. At IS 9.90 on MNIST the FID is 10.8, 10.7 and 13.3. A second seed for $\pu=0.2$ gives 12.2 (Table~\ref{tab:separate}), however, so the gap is not much larger than the variation between training runs. A table at equal $w$ is misleading here: 0.5 seems best for large $w$ only because guidance acts more weakly in that model.
 
 \textbf{Sampling steps.} On MNIST, $T=128$ is as good as 256, and 64 is only slightly worse. On Fashion-MNIST, weak guidance needs $T=256$, as in the paper, whereas strong guidance seems to profit from fewer steps. We do not trust this last result: a second judge (an MLP) agrees, but a third (a ResNet) finds the opposite, and the images at $T=64$ look grainy.
 
@@ -109,7 +109,7 @@ $w$ & $T=$ 128 / 256 / 1024 & \multicolumn{2}{c}{$T=$ 64 / 128 / 256} \\
 \textbf{Is classifier guidance adversarial?} The paper raises this concern but does not test it. If it is true, the guiding classifier should be convinced by the images while independent classifiers are not. We score the same Fashion-MNIST images with a ResNet, an MLP and a random forest, all trained only on real images (12 epochs, 20 epochs and 150 trees; test accuracy 93.0, 89.7 and 87.7\,\%). Our rule, fixed before the run: classifier guidance is adversarial if, at equal mean accuracy of these three, the guide's accuracy is over 1 percentage point higher than with CFG. We find \textbf{0.64 points} (95\,\% bootstrap interval 0.49 to 0.78), so it is not adversarial by this rule. As a control, we attack the guide directly with small pixel changes (20 gradient steps, at most 0.1 per pixel on the scale $[-1,1]$). The guide gains 10.3 points and the forest loses 12.3 (Fig.~\ref{fig:results}d). The control also exposes a weakness of our test: the attack fools the ResNet and the MLP too, so only the forest can recognise it. The forest alone gives 0.34 points, but the ResNet alone gives 1.32, above our limit. A weak effect cannot be excluded.
 
 \begin{table}[t]
-\caption{Separate networks on MNIST. FID at equal IS, interpolated between eight values of $w$. Percentages: size of the unconditional network.}
+\caption{Separate networks on MNIST. FID at equal IS, interpolated between eight values of $w$ (Section~IV uses all 16, hence 10.7 there instead of 10.8). Percentages: size of the unconditional network.}
 \label{tab:separate}
 \centering\footnotesize
 \begin{tabular}{@{}lcc@{}}
@@ -148,7 +148,7 @@ Classifier-free guidance works as described, also at a very small scale: it exch
 \section*{Code, Contributions and Use of AI}
 \textbf{Code.} All code, weights of the main models and result tables are in our repository.\footnote{\url{https://github.com/parmida-01/Classifier-Free-Guidance-MNIST}} The README lists the packages and the order of the notebooks. \texttt{CFG\_MNIST\_Complete\_Pipeline.ipynb} and its Fashion-MNIST version reproduce Section~IV and the comparison with classifier guidance from the stored weights, without training. One notebook per additional experiment reproduces the rest and trains the extra networks. A GPU is recommended, as sampling all settings takes hours.
 
-\textbf{Contributions.} Rouja: diffusion model, training, report setup. Parmida: toy problem, sampler, main and additional experiments. Leena: judge, FID and IS, sweep runner, sampling defaults.
+\textbf{Contributions.} Rouja AghajaniDelavar: diffusion model, training, report setup. Parmida Fatehidaryanlou: toy problem, sampler, main and additional experiments. Leena Park: judge, FID and IS, sweep runner, sampling defaults.
 
 \textbf{Use of AI.} This report was drafted with Claude (Anthropic) from our notebooks and result tables.
 
