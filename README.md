@@ -8,8 +8,8 @@ A small-scale replication of **Classifier-Free Diffusion Guidance** (Jonathan Ho
 
 | Experiment | Result | Details |
 |---|---|---|
-| Guidance strength `w` and `p_uncond` | The paper's trade-off appears: more guidance raises IS and lowers diversity. Unlike in the paper, the best FID is reached **without** guidance. | [Section 1](#1-guidance-strength-and-p_uncond-paper-table-1-and-figure-4) |
-| Number of sampling steps `T` | More than 128 steps bring almost nothing. | [Section 2](#2-number-of-sampling-steps-paper-table-2-and-figure-5) |
+| Guidance strength `w` and `p_uncond` | The paper's trade-off appears: more guidance raises IS and lowers diversity. On MNIST the best FID is reached **without** guidance, on Fashion-MNIST with a little guidance (`w = 0.1`), as in the paper. | [Section 1](#1-guidance-strength-and-p_uncond-paper-table-1-and-figure-4) |
+| Number of sampling steps `T` | On MNIST, more than 128 steps bring almost nothing. On Fashion-MNIST, T = 256 is best for weak guidance. | [Section 2](#2-number-of-sampling-steps-paper-table-2-and-figure-5) |
 | Comparison with classifier guidance | Classifier-free guidance is better on Fashion-MNIST and for strong guidance on MNIST. For weak guidance on MNIST both are equal. Classifier guidance samples 14 % faster but needs a second network. | [Section 3](#3-comparison-with-classifier-guidance) |
 | Fashion-MNIST | Same trade-off as on MNIST, with a larger effect of guidance. | [Section 4](#4-the-same-experiments-on-fashion-mnist) |
 | Separate instead of joint networks | Better trade-off, but only with twice the training. A very small unconditional network is enough to match the joint model. | [Section 5](#5-separate-conditional-and-unconditional-networks) |
@@ -41,7 +41,7 @@ FID and IS use **our own classifier for each dataset** (test accuracy 99.21 % on
 |---|---|---|
 | Figure 2: guidance on three Gaussians | [Toy problem](#toy-problem-paper-figure-2) | Yes |
 | Figures 1, 3 and 6: samples with and without guidance | [Figure above](#classifier-free-diffusion-guidance-on-mnist-and-fashion-mnist) | Yes, less variety and clearer images |
-| Table 1 and Figure 4: `w` and `p_uncond` | [Section 1](#1-guidance-strength-and-p_uncond-paper-table-1-and-figure-4) | Mostly: same trade-off, but the best FID is at `w = 0` |
+| Table 1 and Figure 4: `w` and `p_uncond` | [Section 1](#1-guidance-strength-and-p_uncond-paper-table-1-and-figure-4) | Mostly: same trade-off, but on MNIST the best FID is at `w = 0` (Fashion-MNIST: `w = 0.1`, as in the paper) |
 | Tables 1 and 2: other models for comparison | [Section 3](#3-comparison-with-classifier-guidance) | Own comparison model instead of published numbers |
 | Table 2 and Figure 5: sampling steps `T` | [Section 2](#2-number-of-sampling-steps-paper-table-2-and-figure-5) | Partly: T = 256 is enough, but T = 128 is already as good |
 
@@ -73,8 +73,10 @@ For three Gaussians the perfect noise prediction is known, so the sampler can be
 | w = 0.9 | 28.45 | 23.58 | 21.39 | 9.988 | 9.984 | 9.965 |
 | w = 1 | 31.44 | 25.99 | 23.51 | 9.990 | 9.986 | 9.972 |
 | w = 2 | 57.56 | 45.41 | 39.99 | 9.996 | 9.996 | 9.989 |
-| w = 3 | 74.95 | 58.65 | 51.44 | 9.998 | 9.997 | **9.994** |
+| w = 3 | 74.95 | 58.65 | 51.44 | 9.998 | 9.997 | 9.994 |
 | w = 4 | 87.73 | 68.18 | 59.30 | **9.999** | **9.998** | 9.993 |
+| w = 6 | 104.50 | 81.46 | 71.30 | 9.998 | 9.998 | **9.995** |
+| w = 10 | 123.08 | 98.54 | 86.40 | 9.998 | 9.997 | 9.992 |
 
 *T = 256. Best value of each column for classifier-free guidance in bold. First two rows: our comparison model, classifier guidance ([Section 3](#3-comparison-with-classifier-guidance)).*
 
@@ -84,28 +86,29 @@ For three Gaussians the perfect noise prediction is known, so the sampler can be
 
 - **Same as in the paper:** more guidance raises IS and lowers diversity (from slightly above that of real images to about 80 % of it).
 - **Same as in the paper:** `p_uncond` = 0.1 and 0.2 are about equally good, and 0.5 gives the worst trade-off. At IS = 9.90 its FID is 14.2, compared with 10.8 to 12.2 for 0.1 and 0.2 (including a second seed), so the gap is not much larger than the variation between seeds.
-- **Different from the paper:** the best FID is at `w = 0`. In the paper it is at `w = 0.1` (ImageNet 64×64) or `w = 0.3` (128×128). A likely reason is that conditional MNIST samples are already close to the real images, so guidance mainly removes variety.
+- **Different from the paper:** the best FID is at `w = 0`. In the paper it is at `w = 0.1` (ImageNet 64×64) or `w = 0.3` (128×128). A likely reason is that conditional MNIST samples are already close to the real images, so guidance mainly removes variety. On Fashion-MNIST the best FID is at `w = 0.1`, as in the paper ([Section 4](#4-the-same-experiments-on-fashion-mnist)).
+- **Very strong guidance brings nothing:** the paper stops at `w = 4`. From `w = 4` to `10`, FID rises further and IS no longer changes.
 
 ### 2. Number of sampling steps (paper, Table 2 and Figure 5)
 
-| | FID, T = 64 | FID, T = 128 | FID, T = 256 | FID, T = 1024 | IS, T = 64 | IS, T = 128 | IS, T = 256 | IS, T = 1024 |
-|---|---|---|---|---|---|---|---|---|
-| *Classifier guidance, best FID (w = 0.1)* | – | – | 4.53 | – | – | – | 9.687 | – |
-| *Classifier guidance, best IS (w = 10)* | – | – | 41.01 | – | – | – | 9.984 | – |
-| w = 0 | **4.64** | **4.26** | **4.54** | **4.40** | 9.642 | 9.600 | 9.611 | 9.610 |
-| w = 0.1 | 5.33 | 4.62 | 4.86 | 4.99 | 9.755 | 9.733 | 9.730 | 9.749 |
-| w = 0.2 | 7.08 | 5.94 | 6.42 | 6.52 | 9.828 | 9.815 | 9.816 | 9.834 |
-| w = 0.3 | 9.45 | 7.90 | 8.51 | 8.59 | 9.877 | 9.868 | 9.867 | 9.878 |
-| w = 1 | 28.34 | 26.17 | 25.99 | 26.28 | 9.986 | 9.980 | 9.986 | 9.975 |
-| w = 2 | 48.53 | 45.74 | 45.41 | 44.87 | 9.995 | 9.996 | 9.996 | 9.995 |
-| w = 3 | 61.17 | 58.74 | 58.65 | 57.70 | 9.998 | 9.998 | 9.997 | 9.997 |
-| w = 4 | 70.31 | 68.23 | 68.18 | 66.72 | **9.998** | **9.998** | **9.998** | **9.998** |
+| | FID, T = 64 | FID, T = 128 | FID, T = 256 | IS, T = 64 | IS, T = 128 | IS, T = 256 |
+|---|---|---|---|---|---|---|
+| *Classifier guidance, best FID (w = 0.1)* | – | – | 4.53 | – | – | 9.687 |
+| *Classifier guidance, best IS (w = 10)* | – | – | 41.01 | – | – | 9.984 |
+| w = 0 | **4.64** | **4.26** | **4.54** | 9.642 | 9.600 | 9.611 |
+| w = 0.1 | 5.33 | 4.62 | 4.86 | 9.755 | 9.733 | 9.730 |
+| w = 0.2 | 7.08 | 5.94 | 6.42 | 9.828 | 9.815 | 9.816 |
+| w = 0.3 | 9.45 | 7.90 | 8.51 | 9.877 | 9.868 | 9.867 |
+| w = 1 | 28.34 | 26.17 | 25.99 | 9.986 | 9.980 | 9.986 |
+| w = 2 | 48.53 | 45.74 | 45.41 | 9.995 | 9.996 | 9.996 |
+| w = 3 | 61.17 | 58.74 | 58.65 | 9.998 | 9.998 | 9.997 |
+| w = 4 | 70.31 | 68.23 | 68.18 | **9.998** | **9.998** | **9.998** |
 
 *Model with `p_uncond` = 0.2. Best value of each column for classifier-free guidance in bold. First two rows: classifier guidance.*
 
 ![Trade-off for different T](final_outputs/figures/t_tradeoff.png)
 
-T = 128, 256 and 1024 give almost the same results, and only T = 64 is slightly worse. The paper also finds that T = 256 is a good balance, but there T = 128 is still clearly worse for small `w`.
+T = 128 and 256 give almost the same results, and only T = 64 is slightly worse. An earlier run with T = 1024 gave no clear gain either, so we left it out. The paper also finds that T = 256 is a good balance, but there T = 128 is still clearly worse for small `w`.
 
 ### 3. Comparison with classifier guidance
 
@@ -128,8 +131,8 @@ The same `w` acts more weakly with the classifier, so we compare FID at equal IS
 
 | IS | 8.20 | 8.40 | 8.60 | 8.80 | 9.00 | 9.20 | 9.40 |
 |---|---|---|---|---|---|---|---|
-| FID, classifier-free guidance | **3.19** | **3.68** | **4.77** | **6.56** | **9.40** | **13.41** | **20.80** |
-| FID, classifier guidance | 3.29 | 3.97 | 5.34 | 7.73 | 11.05 | 16.71 | 25.40 |
+| FID, classifier-free guidance | **2.92** | **3.28** | **4.26** | **5.83** | **8.54** | **12.31** | **19.47** |
+| FID, classifier guidance | 3.05 | 3.59 | 4.79 | 7.01 | 10.01 | 15.51 | 23.88 |
 
 *Lower FID in bold. Values between two tested `w` are interpolated.*
 
@@ -163,52 +166,62 @@ MNIST is very easy: IS is already 9.6 of 10 without guidance. We therefore repea
 
 ![Fashion-MNIST samples without and with guidance](final_outputs/fashion_mnist/figures/sample_grid_w.png)
 
-**Guidance strength and `p_uncond`** (T = 256)
+**Guidance strength and `p_uncond`** (T = 256, `v = 1`)
 
 | | FID, p = 0.1 | FID, p = 0.2 | FID, p = 0.5 | IS, p = 0.1 | IS, p = 0.2 | IS, p = 0.5 |
 |---|---|---|---|---|---|---|
-| *Classifier guidance, best FID (w = 0.1)* | – | 3.17 | – | – | 8.148 | – |
-| *Classifier guidance, best IS (w = 10)* | – | 28.99 | – | – | 9.467 | – |
-| w = 0 | **2.96** | **3.09** | 3.24 | 8.057 | 8.023 | 7.899 |
-| w = 0.1 | 2.98 | 3.20 | **3.15** | 8.289 | 8.222 | 8.090 |
-| w = 0.2 | 3.62 | 3.72 | 3.53 | 8.471 | 8.413 | 8.271 |
-| w = 0.3 | 4.69 | 4.62 | 4.28 | 8.616 | 8.582 | 8.420 |
-| w = 0.4 | 6.06 | 5.77 | 5.19 | 8.763 | 8.723 | 8.566 |
-| w = 0.5 | 7.64 | 7.02 | 6.28 | 8.881 | 8.845 | 8.699 |
-| w = 0.6 | 9.37 | 8.48 | 7.45 | 8.987 | 8.948 | 8.802 |
-| w = 0.7 | 11.20 | 10.00 | 8.71 | 9.087 | 9.034 | 8.890 |
-| w = 0.8 | 13.14 | 11.50 | 9.96 | 9.169 | 9.113 | 8.968 |
-| w = 0.9 | 15.07 | 13.05 | 11.20 | 9.232 | 9.186 | 9.037 |
-| w = 1 | 16.96 | 14.55 | 12.40 | 9.286 | 9.243 | 9.097 |
-| w = 2 | 34.02 | 28.57 | 23.76 | 9.618 | 9.594 | 9.484 |
-| w = 3 | 47.69 | 40.10 | 33.07 | 9.753 | 9.744 | 9.662 |
-| w = 4 | 59.08 | 49.58 | 40.41 | **9.819** | **9.817** | **9.744** |
+| *Classifier guidance, best FID (w = 0.1)* | – | 2.96 | – | – | 8.109 | – |
+| *Classifier guidance, best IS (w = 10)* | – | 26.91 | – | – | 9.458 | – |
+| w = 0 | 2.96 | 3.05 | 3.21 | 8.018 | 7.982 | 7.862 |
+| w = 0.1 | **2.69** | **2.89** | **2.93** | 8.253 | 8.183 | 8.056 |
+| w = 0.2 | 3.11 | 3.20 | 3.11 | 8.437 | 8.381 | 8.237 |
+| w = 0.3 | 3.96 | 3.92 | 3.68 | 8.588 | 8.551 | 8.389 |
+| w = 0.4 | 5.16 | 4.91 | 4.44 | 8.737 | 8.696 | 8.540 |
+| w = 0.5 | 6.58 | 6.03 | 5.40 | 8.859 | 8.822 | 8.673 |
+| w = 0.6 | 8.16 | 7.35 | 6.44 | 8.966 | 8.926 | 8.779 |
+| w = 0.7 | 9.86 | 8.76 | 7.62 | 9.070 | 9.014 | 8.869 |
+| w = 0.8 | 11.69 | 10.15 | 8.77 | 9.155 | 9.095 | 8.952 |
+| w = 0.9 | 13.50 | 11.61 | 9.93 | 9.219 | 9.171 | 9.022 |
+| w = 1 | 15.30 | 13.05 | 11.06 | 9.274 | 9.231 | 9.084 |
+| w = 2 | 31.82 | 26.64 | 21.98 | 9.611 | 9.589 | 9.480 |
+| w = 3 | 45.14 | 37.96 | 31.08 | 9.749 | 9.740 | 9.658 |
+| w = 4 | 56.40 | 47.28 | 38.30 | 9.816 | 9.813 | 9.740 |
+| w = 6 | 73.20 | 61.49 | 49.61 | 9.870 | 9.871 | 9.814 |
+| w = 10 | 90.70 | 79.08 | 64.59 | **9.896** | **9.895** | **9.863** |
 
 ![FID and IS trade-off on Fashion-MNIST](final_outputs/fashion_mnist/figures/main_tradeoff.png)
 
-**Number of sampling steps** (model with `p_uncond` = 0.1, classifier guidance with 0.2)
+**Number of sampling steps** (model with `p_uncond` = 0.1, classifier guidance with 0.2, `v = 1`)
 
 | | FID, T = 64 | FID, T = 128 | FID, T = 256 | IS, T = 64 | IS, T = 128 | IS, T = 256 |
 |---|---|---|---|---|---|---|
-| *Classifier guidance, best FID (w = 0.1)* | – | – | 3.17 | – | – | 8.148 |
-| *Classifier guidance, best IS (w = 10)* | – | – | 28.99 | – | – | 9.467 |
-| w = 0 | 3.72 | **3.15** | **2.96** | 8.105 | 8.057 | 8.057 |
-| w = 0.1 | **3.59** | 3.17 | 2.98 | 8.320 | 8.269 | 8.289 |
-| w = 0.2 | 4.05 | 3.85 | 3.62 | 8.501 | 8.453 | 8.471 |
-| w = 0.3 | 5.04 | 4.96 | 4.69 | 8.662 | 8.617 | 8.616 |
-| w = 1 | 16.77 | 16.81 | 16.96 | 9.297 | 9.252 | 9.286 |
-| w = 2 | 34.49 | 34.19 | 34.02 | 9.653 | 9.604 | 9.618 |
-| w = 3 | 48.64 | 48.19 | 47.69 | 9.786 | 9.758 | 9.753 |
-| w = 4 | 60.06 | 59.62 | 59.08 | **9.845** | **9.824** | **9.819** |
+| *Classifier guidance, best FID (w = 0.1)* | – | – | 2.96 | – | – | 8.109 |
+| *Classifier guidance, best IS (w = 10)* | – | – | 26.91 | – | – | 9.458 |
+| w = 0 | 7.23 | 3.65 | 2.96 | 7.888 | 7.964 | 8.018 |
+| w = 0.1 | 5.81 | **3.13** | **2.69** | 8.125 | 8.187 | 8.253 |
+| w = 0.2 | 5.15 | 3.29 | 3.11 | 8.320 | 8.380 | 8.437 |
+| w = 0.3 | **5.05** | 3.92 | 3.96 | 8.492 | 8.551 | 8.588 |
+| w = 1 | 11.84 | 13.70 | 15.30 | 9.204 | 9.214 | 9.274 |
+| w = 2 | 26.41 | 29.78 | 31.82 | 9.601 | 9.588 | 9.611 |
+| w = 3 | 38.97 | 43.02 | 45.14 | 9.751 | 9.745 | 9.749 |
+| w = 4 | 49.48 | 54.10 | 56.40 | **9.821** | **9.814** | **9.816** |
 
 *Best value of each column for classifier-free guidance in bold. First two rows: classifier guidance.*
 
-- **Same trade-off as on MNIST and in the paper,** but the effect on IS is much larger: it rises from about 8.0 to 9.8.
-- **A little guidance is almost free:** from `w = 0` to `0.1`, FID changes by at most about 0.1, and accuracy rises by 2.5 to 3.1 percentage points.
-- **`p_uncond` = 0.5 is the worst for weak and medium guidance,** as in the paper. For strong guidance the models are about equal.
-- **T = 256 is slightly better than 64 and 128 for weak guidance.** From `w = 1` on there is almost no difference.
-- **T = 1024 is left out because it is too expensive** (about 3 more GPU hours). On MNIST it gave no clear gain over T = 256 up to `w = 1`. We did not test it on Fashion-MNIST.
-- **We keep `v = 0.3`, although `v = 1` is sometimes better.** At T = 256, `v = 1` gives an equal or lower FID (2.96 for both at `w = 0`, 2.69 instead of 2.98 at `w = 0.1`, 15.30 instead of 16.96 at `w = 1`). At T = 64 without guidance it is much worse (7.23 instead of 3.72). `v = 0.3` is the safer choice for all T and keeps the setup the same as on MNIST. Tested with one model (`p_uncond` = 0.1) and one seed.
+- **Same trade-off as on MNIST and in the paper,** but the effect on IS is much larger: it rises from about 8.0 to 9.9.
+- **The best FID is at `w = 0.1` for all three models,** as in the paper for ImageNet 64×64. FID falls by 0.16 to 0.28 compared with no guidance, and accuracy rises by 2.3 to 3.6 percentage points. The gain is small but larger than the spread between random draws of real images (±0.07). We have only one training seed.
+- **`p_uncond` = 0.5 gives the worst trade-off for weak and medium guidance,** as in the paper. At IS = 8.6 its FID is 4.9, compared with 4.1 and 4.3 for 0.1 and 0.2. For strong guidance the models are about equal.
+- **The best `T` depends on the guidance strength.** For weak guidance T = 256 is best, and T = 64 is much worse (7.23 instead of 2.96 at `w = 0`). From `w = 1` on, fewer steps give a lower FID. A likely reason is that `v = 1` adds more noise per step, which counteracts strong guidance. We did not test this.
+- **Very strong guidance brings nothing:** from `w = 4` to `10`, IS rises by less than 0.13 and FID by 26 to 34 points.
+
+**Choice of `v`.** On both datasets we compared `v` = 0, 0.3, 0.5 and 1 on separate samples (T = 256, `p_uncond` = 0.2, five values of `w`). We keep `v = 0.3` unless another value lowers FID by more than 5 % on average.
+
+| Average FID compared with `v = 0.3` | v = 0 | v = 0.5 | v = 1 | Used |
+|---|---|---|---|---|
+| MNIST | +0.5 % | −0.4 % | −2.2 % | `v = 0.3` |
+| Fashion-MNIST | +4.4 % | −2.6 % | **−6.7 %** | `v = 1` |
+
+The 5 % margin was added after we had seen the MNIST numbers. `v = 1` is a poor choice for few steps without guidance: at T = 64 and `w = 0`, FID is 7.23 with `v = 1` and 3.72 with `v = 0.3`.
 
 ## Additional experiments
 
@@ -308,7 +321,7 @@ Notebook: [`CFG_MNIST_Samplers.ipynb`](CFG_MNIST_Samplers.ipynb)
 - Most models were trained only once. Only the joint model with `p_uncond` = 0.2 has a second seed.
 - We use 5,000 images per setting, the paper uses 50,000.
 - Classifier guidance was tested with one classifier of one size. A better classifier could give a better result.
-- `T` and `v` were chosen on MNIST. On Fashion-MNIST, `v = 1` gives a lower FID in some settings, so our FID values there are not the lowest possible ones.
+- `v` was chosen at T = 256 with one model per dataset and differs between them (0.3 on MNIST, 1 on Fashion-MNIST). Other values of T might need another `v`.
 - On MNIST, IS is close to its maximum of 10 even without guidance, so differences in IS are small.
 
 ## How to run
@@ -358,7 +371,7 @@ Sampling all settings takes hours, so use a GPU. We used an RTX 2080 Ti. Finishe
 - Joint models: U-Net with 1.64 million parameters, Adam, learning rate 2e-4, batch 128, 20,000 steps, EMA 0.999, seed 0
 - λ (log-SNR) from -20 to 20, labels `0` to `9`, null label `10`
 - Noisy classifiers: first half of a U-Net with 0.67 million parameters, AdamW, learning rate 2e-4, weight decay 0.05, batch 128, 20,000 steps, EMA 0.999, seed 0
-- Sampling: `T = 256`, `v = 0.3`, chosen in a pilot with 1,000 images at `w = 1`
+- Sampling: `T = 256`. `v = 0.3` on MNIST (chosen in a pilot with 1,000 images at `w = 1`) and `v = 1` on Fashion-MNIST (Section 4)
 
 ## Team
 
