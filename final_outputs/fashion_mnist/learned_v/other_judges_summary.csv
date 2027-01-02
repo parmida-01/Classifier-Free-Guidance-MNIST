@@ -1,0 +1,13 @@
+question,judge,FID change,best constant,verdict
+"A: v = 1 vs 0.3, T = 256",CNN,-0.08934326957064154,,better
+"A: v = 1 vs 0.3, T = 256",ResNet,0.01929582491530013,,no clear difference
+"A: v = 1 vs 0.3, T = 256",MLP,-0.02569312177191596,,no clear difference
+"B: learned vs best constant, T = 256",CNN,0.08048773903371909,1,worse
+"B: learned vs best constant, T = 256",ResNet,-0.017445259660171186,0.3,no clear difference
+"B: learned vs best constant, T = 256",MLP,0.024436115794814306,1,no clear difference
+"B: learned vs best constant, T = 64",CNN,0.028594250248946906,0.5,no clear difference
+"B: learned vs best constant, T = 64",ResNet,-0.03242001357738311,0.5,no clear difference
+"B: learned vs best constant, T = 64",MLP,0.10756747676303569,1,worse
+"C: T = 64 vs 256, v = 1, w >= 1",CNN,-0.17616360486878913,,better
+"C: T = 64 vs 256, v = 1, w >= 1",ResNet,0.29439121205350904,,worse
+"C: T = 64 vs 256, v = 1, w >= 1",MLP,-0.08042946311669297,,better

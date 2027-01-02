@@ -8,12 +8,12 @@ A small-scale replication of **Classifier-Free Diffusion Guidance** (Jonathan Ho
 
 | Experiment | Result | Details |
 |---|---|---|
-| Guidance strength `w` and `p_uncond` | The paper's trade-off appears: more guidance raises IS and lowers diversity. On MNIST the best FID is reached **without** guidance, on Fashion-MNIST with a little guidance (`w = 0.1`), as in the paper. | [Section 1](#1-guidance-strength-and-p_uncond-paper-table-1-and-figure-4) |
+| Guidance strength `w` and `p_uncond` | The paper's trade-off appears: more guidance raises IS and lowers diversity. On MNIST the best FID is reached **without** guidance, on Fashion-MNIST with a little guidance (`w = 0.1`), as in the paper. With other evaluation networks the best `w` is between 0 and 0.3. | [Section 1](#1-guidance-strength-and-p_uncond-paper-table-1-and-figure-4) |
 | Number of sampling steps `T` | On MNIST, more than 128 steps bring almost nothing. On Fashion-MNIST, T = 256 is best for weak guidance. | [Section 2](#2-number-of-sampling-steps-paper-table-2-and-figure-5) |
 | Comparison with classifier guidance | Classifier-free guidance is better on Fashion-MNIST and for strong guidance on MNIST. For weak guidance on MNIST both are equal. Classifier guidance samples 14 % faster but needs a second network. | [Section 3](#3-comparison-with-classifier-guidance) |
 | Fashion-MNIST | Same trade-off as on MNIST, with a larger effect of guidance. | [Section 4](#4-the-same-experiments-on-fashion-mnist) |
 | Separate instead of joint networks | Better trade-off, but only with twice the training. A very small unconditional network is enough to match the joint model. | [Section 5](#5-separate-conditional-and-unconditional-networks) |
-| Learned instead of constant `v` | Practically no difference at T = 256. | [Section 6](#6-learned-instead-of-constant-sampling-variance) |
+| Learned instead of constant `v` | No gain over a well chosen constant, on both datasets. | [Section 6](#6-learned-instead-of-constant-sampling-variance) |
 | Other samplers (DDIM and two more) | Guidance also works with DDIM. Without guidance, samplers that add noise are clearly better. At equal IS from 9.80 to 9.90 all samplers are about equal. | [Section 7](#7-other-samplers) |
 | Is classifier guidance adversarial? | Not by our rule: independent classifiers are convinced almost as much as the guiding one. A weak effect cannot be excluded. | [Section 8](#8-is-classifier-guidance-adversarial) |
 
@@ -210,9 +210,9 @@ MNIST is very easy: IS is already 9.6 of 10 without guidance. We therefore repea
 *Best value of each column for classifier-free guidance in bold. First two rows: classifier guidance.*
 
 - **Same trade-off as on MNIST and in the paper,** but the effect on IS is much larger: it rises from about 8.0 to 9.9.
-- **The best FID is at `w = 0.1` for all three models,** as in the paper for ImageNet 64×64. FID falls by 0.16 to 0.28 compared with no guidance, and accuracy rises by 2.3 to 3.6 percentage points. The gain is small but larger than the spread between random draws of real images (±0.07). We have only one training seed.
+- **The best FID is at `w = 0.1` for all three models,** as in the paper for ImageNet 64×64. FID falls by 0.16 to 0.28 compared with no guidance, and accuracy rises by 2.3 to 3.6 percentage points. The gain is small but larger than the spread between random draws of real images (±0.07). We have only one training seed. **The exact value depends on the evaluation network:** for `p_uncond` = 0.2 the best `w` is 0.1 with ours, 0.3 with a ResNet and 0 with an MLP.
 - **`p_uncond` = 0.5 gives the worst trade-off for weak and medium guidance,** as in the paper. At IS = 8.6 its FID is 4.9, compared with 4.1 and 4.3 for 0.1 and 0.2. For strong guidance the models are about equal.
-- **The best `T` depends on the guidance strength.** For weak guidance T = 256 is best, and T = 64 is much worse (7.23 instead of 2.96 at `w = 0`). From `w = 1` on, fewer steps give a lower FID. A likely reason is that `v = 1` adds more noise per step, which counteracts strong guidance. We did not test this.
+- **The best `T` depends on the guidance strength.** For weak guidance T = 256 is best, and T = 64 is much worse (7.23 instead of 2.96 at `w = 0`). From `w = 1` on, fewer steps give a lower FID. A likely reason is that `v = 1` adds more noise per step, which counteracts strong guidance. We did not test this. **This result depends on the evaluation network:** for `p_uncond` = 0.2 and `w` ≥ 1, the FID at T = 64 is 18 % lower than at T = 256 with ours and 8 % lower with an MLP, but 29 % higher with a ResNet. The images at T = 64 look grainy.
 - **Very strong guidance brings nothing:** from `w = 4` to `10`, IS rises by less than 0.13 and FID by 26 to 34 points.
 
 **Choice of `v`.** On both datasets we compared `v` = 0, 0.3, 0.5 and 1 on separate samples (T = 256, `p_uncond` = 0.2, five values of `w`). We keep `v = 0.3` unless another value lowers FID by more than 5 % on average.
@@ -222,11 +222,11 @@ MNIST is very easy: IS is already 9.6 of 10 without guidance. We therefore repea
 | MNIST | +0.5 % | −0.4 % | −2.2 % | `v = 0.3` |
 | Fashion-MNIST | +4.4 % | −2.6 % | **−6.7 %** | `v = 1` |
 
-The 5 % margin was added after we had seen the MNIST numbers. `v = 1` is a poor choice for few steps without guidance: at T = 64 and `w = 0`, FID is 7.23 with `v = 1` and 3.72 with `v = 0.3`.
+The 5 % margin was added after we had seen the MNIST numbers. `v = 1` is a poor choice for few steps without guidance: at T = 64 and `w = 0`, FID is 7.23 with `v = 1` and 3.72 with `v = 0.3`. We checked the choice with two other evaluation networks (`p_uncond` = 0.2, T = 256): a ResNet (+1.9 %) and an MLP (−2.6 %) see no clear difference between `v = 1` and 0.3. So `v = 1` does no harm, but its advantage appears only with our network.
 
 ## Additional experiments
 
-Each experiment changes one part of the method and keeps the rest of the setup of the main experiment. Sections 5 to 7 use MNIST, Section 8 uses Fashion-MNIST.
+Each experiment changes one part of the method and keeps the rest of the setup of the main experiment. Sections 5 to 7 use MNIST (Section 6 also Fashion-MNIST), Section 8 uses Fashion-MNIST.
 
 ### 5. Separate conditional and unconditional networks
 
@@ -278,7 +278,17 @@ Notebook: [`CFG_MNIST_Learned_V.ipynb`](CFG_MNIST_Learned_V.ipynb)
 
 - **No practical difference at T = 256.** FID changes by less than 1 % for all 14 values of `w`.
 - **The network does learn a sensible pattern:** `v` is near 0 in the background and high at the edges of the digit.
-- **Reason:** with 256 small steps, going from `v = 0` to `v = 1` changes the added noise by less than 5 % in 92 % of the steps. With fewer steps `v` could matter more. We did not test this.
+- **Reason:** with 256 small steps, going from `v = 0` to `v = 1` changes the added noise by less than 5 % in 92 % of the steps. With fewer steps `v` matters more.
+
+**Fashion-MNIST, also with fewer steps** ([`CFG_FashionMNIST_Learned_V.ipynb`](CFG_FashionMNIST_Learned_V.ipynb)). Average FID (geometric mean over eight values of `w` from 0 to 4):
+
+| | v = 0 | v = 0.3 | v = 0.5 | v = 1 | learned v |
+|---|---|---|---|---|---|
+| T = 256 | – | 8.39 | – | **7.59** | 8.25 |
+| T = 64 | 10.52 | 8.98 | **8.25** | 9.47 | 8.51 |
+
+- **No gain over the best constant,** also with a ResNet and an MLP as evaluation networks. At T = 64 it is better than a badly chosen constant.
+- The same notebook checks the choice of `v` and `T` of the main experiment with these two networks (results in Section 4).
 
 ### 7. Other samplers
 
@@ -344,6 +354,7 @@ Notebook: [`CFG_FashionMNIST_Second_Judge.ipynb`](CFG_FashionMNIST_Second_Judge.
 - MNIST and Fashion-MNIST are simple. The results may not carry over to natural images.
 - Most models were trained only once. Only the joint model with `p_uncond` = 0.2 has a second seed.
 - We use 5,000 images per setting, the paper uses 50,000.
+- FID and IS come from a small evaluation network that we trained ourselves. On Fashion-MNIST, the best `w`, `v` and `T` depend on this network (Sections 4 and 8). The MNIST results were not checked with other networks.
 - Classifier guidance was tested with one classifier of one size. A better classifier could give a better result.
 - `v` was chosen at T = 256 with one model per dataset and differs between them (0.3 on MNIST, 1 on Fashion-MNIST). Other values of T might need another `v`.
 - On MNIST, IS is close to its maximum of 10 even without guidance, so differences in IS are small.
@@ -356,7 +367,7 @@ pip install torch torchvision numpy scipy pandas matplotlib jinja2 jupyter
 
 1. **Replication:** run `CFG_MNIST_Complete_Pipeline.ipynb` from the main folder. It trains nothing. It unpacks the three trained models from `Checkpoints/` into `final_outputs/weights/`, which needs `unrar` (Linux, Colab) or `bsdtar` (included in macOS).
 2. **Fashion-MNIST:** run `CFG_FashionMNIST_Complete_Pipeline.ipynb`. It also trains nothing. It unpacks the models from `checkpoints_fashionMNIST/` and downloads the images.
-3. **Additional experiments:** run the other notebooks afterwards. They use the unpacked models and `final_outputs/main_sweep.csv`. The networks of Sections 5 and 6 are **not in the repository**, so `CFG_MNIST_Separate_Networks.ipynb` and `CFG_MNIST_Learned_V.ipynb` train them again on the first run.
+3. **Additional experiments:** run the other notebooks afterwards. They use the unpacked models and `final_outputs/main_sweep.csv`. The networks of Sections 5 and 6 are **not in the repository**, so `CFG_MNIST_Separate_Networks.ipynb` and `CFG_MNIST_Learned_V.ipynb` train them again on the first run. On Fashion-MNIST, run `CFG_FashionMNIST_Second_Judge.ipynb` before `CFG_FashionMNIST_Learned_V.ipynb`: it trains the other evaluation networks.
 
 Sampling all settings takes hours, so use a GPU. We used an RTX 2080 Ti. Finished settings are cached, and an interrupted run continues where it stopped.
 
@@ -368,6 +379,7 @@ Sampling all settings takes hours, so use a GPU. We used an RTX 2080 Ti. Finishe
 | `CFG_FashionMNIST_Complete_Pipeline.ipynb` | The same pipeline on Fashion-MNIST |
 | `CFG_MNIST_Separate_Networks.ipynb` | Section 5: separate networks |
 | `CFG_MNIST_Learned_V.ipynb` | Section 6: learned `v` |
+| `CFG_FashionMNIST_Learned_V.ipynb` | Section 6: learned `v` on Fashion-MNIST, check of `v` and `T` with other evaluation networks |
 | `CFG_MNIST_Samplers.ipynb` | Section 7: other samplers |
 | `CFG_FashionMNIST_Second_Judge.ipynb` | Section 8: independent judges for classifier guidance |
 | `final_outputs/` | All result tables (`.csv`) and figures |
