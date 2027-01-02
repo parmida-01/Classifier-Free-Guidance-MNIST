@@ -15,6 +15,7 @@ A small-scale replication of **Classifier-Free Diffusion Guidance** (Jonathan Ho
 | Separate instead of joint networks | Better trade-off, but only with twice the training. A very small unconditional network is enough to match the joint model. | [Section 5](#5-separate-conditional-and-unconditional-networks) |
 | Learned instead of constant `v` | Practically no difference at T = 256. | [Section 6](#6-learned-instead-of-constant-sampling-variance) |
 | Other samplers (DDIM and two more) | Guidance also works with DDIM. Without guidance, samplers that add noise are clearly better. At equal IS from 9.80 to 9.90 all samplers are about equal. | [Section 7](#7-other-samplers) |
+| Is classifier guidance adversarial? | Not by our rule: independent classifiers are convinced almost as much as the guiding one. A weak effect cannot be excluded. | [Section 8](#8-is-classifier-guidance-adversarial) |
 
 ## Method
 
@@ -143,7 +144,7 @@ The same `w` acts more weakly with the classifier, so we compare FID at equal IS
 ![Samples of both methods on Fashion-MNIST](final_outputs/fashion_mnist/figures/guidance_comparison_samples.png)
 
 - **MNIST:** for weak guidance both methods are practically equal. The FID differences of up to 0.6 are too small to name a winner with one classifier and one seed. For strong guidance, classifier-free guidance is clearly better.
-- **Fashion-MNIST:** classifier-free guidance is better at every IS, and the gap grows with the guidance strength. A likely reason is that the noisy classifier is less accurate here (91 % on clean test images, 99 % on MNIST). We did not test this separately.
+- **Fashion-MNIST:** classifier-free guidance is better at every IS, and the gap grows with the guidance strength. A likely reason is that the noisy classifier is less accurate here (91 % on clean test images, 99 % on MNIST). We did not test this separately. With other evaluation networks the gap is smaller, and for the strongest guidance one of them prefers classifier guidance ([Section 8](#8-is-classifier-guidance-adversarial)).
 
 **Good and bad sides**
 
@@ -225,7 +226,7 @@ The 5 % margin was added after we had seen the MNIST numbers. `v = 1` is a poor 
 
 ## Additional experiments
 
-Each experiment changes one part of the method and keeps the rest of the setup of the main experiment. All of them use MNIST.
+Each experiment changes one part of the method and keeps the rest of the setup of the main experiment. Sections 5 to 7 use MNIST, Section 8 uses Fashion-MNIST.
 
 ### 5. Separate conditional and unconditional networks
 
@@ -315,6 +316,29 @@ Notebook: [`CFG_MNIST_Samplers.ipynb`](CFG_MNIST_Samplers.ipynb)
 - **The lower FID of DDIM for `w` from 0.2 to 1 is not a real advantage.** Guidance acts more weakly there, so IS is lower too. At equal IS from 9.80 to 9.90 all samplers are about equally good.
 - **First and second order give almost the same results,** because 256 steps are already accurate enough. DDIM and DPM-Solver++ were designed for fewer steps, which we did not test.
 
+### 8. Is classifier guidance adversarial?
+
+Notebook: [`CFG_FashionMNIST_Second_Judge.ipynb`](CFG_FashionMNIST_Second_Judge.ipynb)
+
+**Question:** the paper asks whether classifier guidance improves FID and IS partly because it works like an adversarial attack on classifiers, but does not test it directly. If it did, the guiding classifier should be convinced by the images while independent classifiers are not. We score the same Fashion-MNIST images with three independent judges trained on real images: a ResNet, an MLP and a random forest.
+
+**Rule, fixed before the run:** both methods are compared at equal accuracy of the independent judges. Classifier guidance counts as adversarial if the accuracy of the guiding classifier is then more than 1 percentage point higher than with classifier-free guidance.
+
+| Independent judge | Advantage of the guiding classifier (95 % interval) | Accuracy change under a real attack | Under random noise of the same size |
+|---|---|---|---|
+| **All three (the rule)** | **+0.64 (0.49 to 0.78)** | +1.6 | 0.0 |
+| Random forest | +0.34 (0.17 to 0.52) | **−12.3** | +0.8 |
+| MLP | +0.41 (0.24 to 0.57) | +8.7 | +0.4 |
+| ResNet | +1.32 (1.08 to 1.58) | +8.5 | −1.3 |
+
+*All values in percentage points. The rows for single judges and the random noise were added after the first run.*
+
+![Guiding classifier and independent judges](final_outputs/fashion_mnist/second_judge/second_judge.png)
+
+- **Not adversarial by our rule.** The effect is small but not zero. A real attack moves the guiding classifier and the random forest 22.7 points apart.
+- **The test has a weakness.** The attack also fools the neural networks, so only the random forest can tell an attack from a better image. With the ResNet alone, the effect is above our limit.
+- **The lead of classifier-free guidance does not come only from our evaluation classifier, but its size does depend on it.** At equal IS, the FID of classifier guidance is on average 17 % higher with our evaluation classifier, 12 % with the ResNet and 8 % with the MLP. With the ResNet, classifier guidance is better for the strongest guidance.
+
 ## Limitations
 
 - MNIST and Fashion-MNIST are simple. The results may not carry over to natural images.
@@ -345,6 +369,7 @@ Sampling all settings takes hours, so use a GPU. We used an RTX 2080 Ti. Finishe
 | `CFG_MNIST_Separate_Networks.ipynb` | Section 5: separate networks |
 | `CFG_MNIST_Learned_V.ipynb` | Section 6: learned `v` |
 | `CFG_MNIST_Samplers.ipynb` | Section 7: other samplers |
+| `CFG_FashionMNIST_Second_Judge.ipynb` | Section 8: independent judges for classifier guidance |
 | `final_outputs/` | All result tables (`.csv`) and figures |
 | `Checkpoints/`, `checkpoints_fashionMNIST/` | The three trained joint models for each dataset (multi-part archives) |
 | `mnist.npz`, `mnist_classifier.pt` | MNIST data and weights of the evaluation classifier |
